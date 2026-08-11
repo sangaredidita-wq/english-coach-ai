@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Coach AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f5f7fb;color:#182033}.app{max-width:850px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center}.logo{font-weight:800;font-size:21px}.level{background:#e9edff;color:#4052c8;padding:7px 12px;border-radius:20px;font-weight:800}.card{margin-top:14px;background:white;border:1px solid #e4e8ef;border-radius:18px}.chat{height:78vh;display:flex;flex-direction:column}.messages{flex:1;overflow:auto;padding:16px}.msg{max-width:84%;padding:11px 14px;border-radius:16px;margin:9px 0;line-height:1.45}.ai{background:#f0f2f7}.me{background:#596de0;color:white;margin-left:auto}.feedback{padding:0 16px 8px;color:#596273;font-size:13px}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid #eee}.composer input{flex:1;border:1px solid #dce1ea;border-radius:13px;padding:13px;font-size:15px}.btn{border:0;border-radius:13px;padding:0 15px;font-weight:800}.send{background:#596de0;color:white}.mic{background:#eef0f7}
+</style></head><body><div class="app">
+<div class="top"><div class="logo">🌱 English Coach AI</div><div class="level" id="level">A1</div></div>
+<div class="card chat"><div class="messages" id="messages"><div class="msg ai"><b>Teacher 👩🏿‍🏫</b><br>Hi! I'm your English coach. 😊<br><br>What did you do today?</div></div><div class="feedback" id="feedback"></div>
+<form class="composer" id="form"><button type="button" class="btn mic" id="mic">🎙️</button><input id="input" placeholder="Write in English..."><button class="btn send">Send</button></form></div></div>
+<script>
+const $=x=>document.getElementById(x),messages=$("messages"),input=$("input"),feedback=$("feedback");
+let history=[],learner=JSON.parse(localStorage.getItem("coachProfile")||'{"level":"A1","memory":[]}');
+function add(t,c){let d=document.createElement("div");d.className="msg "+c;d.innerHTML=t.replace(/</g,"&lt;").replace(/\n/g,"<br>");messages.appendChild(d);messages.scrollTop=messages.scrollHeight}
+$("form").onsubmit=async e=>{e.preventDefault();let m=input.value.trim();if(!m)return;add(m,"me");input.value="";feedback.textContent="Teacher is thinking…";history.push({role:"user",content:m});try{let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,history,learner})}),d=await r.json();if(!r.ok)throw Error(d.error);add(d.reply||"Good job!","ai");feedback.innerHTML=(d.correction?"<b>Correction:</b> "+d.correction+"<br>":"")+(d.lesson?"<b>Mini-lesson:</b> "+d.lesson:"");if(d.next_question)add("👉 "+d.next_question,"ai");history.push({role:"assistant",content:d.reply||""});learner.level=d.estimated_level||learner.level;learner.memory=[...(learner.memory||[]),...(d.memory||[])].slice(-20);localStorage.setItem("coachProfile",JSON.stringify(learner));$("level").textContent=learner.level}catch(err){add("I can't reach the AI right now.","ai");feedback.textContent=err.message}};
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(R){let rec=new R();rec.lang="en-US";rec.onresult=e=>{input.value=e.results[0][0].transcript;$("form").requestSubmit()};$("mic").onclick=()=>rec.start()}else $("mic").onclick=()=>feedback.textContent="Voice input is not supported here.";
+</script></body></html>
